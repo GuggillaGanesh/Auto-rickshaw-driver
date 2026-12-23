@@ -1,18 +1,269 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="manifest" href="./manifest.json">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Auto Rickshaw Driver – Hyderabad</title>
-<style>
-body{margin:0;overflow:hidden;font:600 16px system-ui,sans-serif;color:#fff;touch-action:none;user-select:none}
-.box{position:fixed;background:#173b2fe6;border:2px solid #ffc400;border-radius:8px;padding:8px 14px}
-#meter{top:10px;left:10px}#meter b{font-size:28px;color:#ffc400}
-#job{bottom:10px;left:50%;transform:translateX(-50%);text-align:center;min-width:240px}
-#map{position:fixed;top:10px;right:10px;border:2px solid #ffc400;border-radius:8px;width:160px}
-#pad{position:fixed;inset:auto 0 80px;display:none;justify-content:space-between;padding:0 10px}
-#pad button{width:64px;height:64px;font-size:24px;margin:2px;border-radius:50%;border:0;background:#ffc400cc}
-@media(pointer:coarse){#pad{display:flex}}
-</style>  <script type="module" crossorigin src="./assets/index-aWnlBdrF.js"></script>
-</head><body>
-<div class="box" id="meter"><b id="cash">₹0</b><div id="stats"></div></div>
-<canvas id="map" width="320" height="320"></canvas>
-<div class="box" id="job"></div>
-<div id="pad"><div><button data-k="a">◀</button><button data-k="d">▶</button></div><div><button data-k="s">▼</button><button data-k="w">▲</button></div></div></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173b2f">
+  <meta name="description" content="Explore Hyderabad in a 3D auto-rickshaw driving game.">
+  <link rel="manifest" href="./manifest.json">
+  <title>Auto Rickshaw Driver – Hyderabad</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      min-height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      background: #bfd8ea;
+      color: #fff;
+      font: 600 15px system-ui, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    body > canvas:first-child {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+    }
+
+    .box {
+      position: fixed;
+      z-index: 2;
+      max-width: calc(100vw - 20px);
+      background: rgba(23, 59, 47, .94);
+      border: 2px solid #ffc400;
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 4px 18px #0003;
+      overflow-wrap: anywhere;
+    }
+
+    #meter {
+      top: max(10px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+    }
+
+    #meter b {
+      font-size: clamp(22px, 3vw, 30px);
+      color: #ffc400;
+    }
+
+    #stats {
+      font-size: clamp(11px, 1.5vw, 14px);
+      line-height: 1.5;
+    }
+
+    #job {
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(440px, calc(100vw - 24px));
+      text-align: center;
+      line-height: 1.45;
+      font-size: clamp(12px, 1.7vw, 15px);
+    }
+
+    #map {
+      position: fixed;
+      z-index: 2;
+      top: max(10px, env(safe-area-inset-top));
+      right: max(10px, env(safe-area-inset-right));
+      width: clamp(100px, 19vw, 180px);
+      height: auto;
+      aspect-ratio: 1;
+      border: 2px solid #ffc400;
+      border-radius: 12px;
+      background: #173b2f;
+      box-shadow: 0 4px 18px #0003;
+    }
+
+    #action-bar {
+      position: fixed !important;
+      z-index: 3;
+      top: 125px !important;
+      left: max(10px, env(safe-area-inset-left)) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start;
+      gap: 7px !important;
+      max-width: calc(100vw - 20px);
+    }
+
+    #action-bar button {
+      min-height: 40px;
+      padding: 9px 12px !important;
+      border: 1px solid #e4ad00 !important;
+      border-radius: 9px !important;
+      background: #ffc400 !important;
+      color: #17251d;
+      font: 700 12px system-ui, sans-serif;
+      box-shadow: 0 3px 10px #0003;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    #action-bar button:active,
+    #pad button:active {
+      transform: scale(.96);
+    }
+
+    #pad {
+      position: fixed;
+      z-index: 4;
+      inset: auto 0 max(95px, calc(env(safe-area-inset-bottom) + 90px));
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      pointer-events: none;
+    }
+
+    #pad > div {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    #pad button {
+      width: clamp(48px, 10vw, 66px);
+      height: clamp(48px, 10vw, 66px);
+      border: 2px solid #fff8;
+      border-radius: 50%;
+      background: rgba(255, 196, 0, .94);
+      color: #17251d;
+      font-size: clamp(20px, 4vw, 28px);
+      font-weight: 800;
+      box-shadow: 0 4px 12px #0004;
+      touch-action: none;
+    }
+
+    @media (pointer: coarse), (max-width: 700px) {
+      #pad {
+        display: flex;
+      }
+
+      #action-bar {
+        top: auto !important;
+        bottom: max(175px, calc(env(safe-area-inset-bottom) + 165px)) !important;
+        left: 10px !important;
+        gap: 5px !important;
+      }
+
+      #action-bar button {
+        min-height: 34px;
+        padding: 7px 9px !important;
+        font-size: 11px;
+      }
+
+      #meter {
+        max-width: 52vw;
+        padding: 8px 10px;
+      }
+
+      #map {
+        width: clamp(95px, 27vw, 145px);
+      }
+
+      #job {
+        bottom: max(8px, env(safe-area-inset-bottom));
+        width: calc(100vw - 20px);
+        padding: 8px 10px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      #meter {
+        max-width: 48vw;
+      }
+
+      #map {
+        width: 94px;
+      }
+
+      #action-bar button {
+        max-width: 135px;
+        font-size: 10px;
+      }
+
+      #pad {
+        padding: 0 9px;
+      }
+
+      #pad > div {
+        gap: 5px;
+      }
+    }
+
+    @media (max-height: 500px) {
+      #action-bar {
+        top: 8px !important;
+        left: 50% !important;
+        transform: translateX(-50%);
+        flex-direction: row !important;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: calc(100vw - 210px);
+      }
+
+      #action-bar button {
+        min-height: 32px;
+        padding: 5px 8px !important;
+      }
+
+      #job {
+        width: min(340px, 48vw);
+      }
+
+      #pad {
+        inset: auto 0 55px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+  <script type="module" crossorigin src="./assets/index-aWnlBdrF.js"></script>
+</head>
+
+<body>
+  <div class="box" id="meter">
+    <b id="cash">₹0</b>
+    <div id="stats"></div>
+  </div>
+
+  <canvas id="map" width="320" height="320"
+    aria-label="Mini-map showing your auto-rickshaw and destination"></canvas>
+
+  <div class="box" id="job" role="status" aria-live="polite"></div>
+
+  <div id="pad" aria-label="Driving controls">
+    <div>
+      <button type="button" data-k="a" aria-label="Turn left">◀</button>
+      <button type="button" data-k="d" aria-label="Turn right">▶</button>
+    </div>
+    <div>
+      <button type="button" data-k="s" aria-label="Reverse">▼</button>
+      <button type="button" data-k="w" aria-label="Accelerate">▲</button>
+    </div>
+  </div>
+
+</body>
+</html>
