@@ -1,0 +1,60 @@
+name: Build Auto Rickshaw Driver APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'auto-rickshaw-driver/**'
+      - '.github/workflows/build-android.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: auto-rickshaw-driver/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        working-directory: auto-rickshaw-driver
+        run: npm ci
+
+      - name: Build website
+        working-directory: auto-rickshaw-driver
+        run: npm run build
+
+      - name: Sync Capacitor Android
+        working-directory: auto-rickshaw-driver
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: auto-rickshaw-driver/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Auto-Rickshaw-Driver-APK
+          path: auto-rickshaw-driver/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
